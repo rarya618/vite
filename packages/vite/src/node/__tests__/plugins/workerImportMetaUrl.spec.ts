@@ -2,6 +2,7 @@ import { parseAst } from 'rollup/parseAst'
 import { describe, expect, test } from 'vitest'
 import { PartialEnvironment } from '../../baseEnvironment'
 import { resolveConfig } from '../../config'
+import { createFilterForTransform } from '../../plugins/pluginFilter'
 import { workerImportMetaUrlPlugin } from '../../plugins/workerImportMetaUrl'
 
 async function createWorkerImportMetaUrlPluginTransform() {
@@ -9,7 +10,17 @@ async function createWorkerImportMetaUrlPluginTransform() {
   const instance = workerImportMetaUrlPlugin(config)
   const environment = new PartialEnvironment('client', config)
 
+  // @ts-expect-error transform.filter should exist
+  const { filter } = instance.transform
+  const passesFilter = createFilterForTransform(
+    undefined,
+    filter.code,
+    undefined,
+  )
+
   return async (code: string) => {
+    // Apply the hook filter like the bundler does before calling the handler.
+    if (passesFilter && !passesFilter('foo.ts', code, 'js')) return
     // @ts-expect-error transform.handler should exist
     const result = await instance.transform.handler.call(
       { environment, parse: parseAst },

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { PartialEnvironment } from '../../baseEnvironment'
 import { resolveConfig } from '../../config'
 import { assetImportMetaUrlPlugin } from '../../plugins/assetImportMetaUrl'
+import { createFilterForTransform } from '../../plugins/pluginFilter'
 import { normalizePath } from '../../utils'
 
 async function createAssetImportMetaurlPluginTransform(
@@ -13,7 +14,17 @@ async function createAssetImportMetaurlPluginTransform(
   const instance = assetImportMetaUrlPlugin(config)
   const environment = new PartialEnvironment('client', config)
 
+  // @ts-expect-error transform.filter should exist
+  const { filter } = instance.transform
+  const passesFilter = createFilterForTransform(
+    filter.id,
+    filter.code,
+    undefined,
+  )
+
   return async (code: string, id = 'foo.ts') => {
+    // Apply the hook filter like the bundler does before calling the handler.
+    if (passesFilter && !passesFilter(id, code, 'js')) return
     // @ts-expect-error transform.handler should exist
     const result = await instance.transform.handler.call(
       { environment, parse: parseAst, addWatchFile },

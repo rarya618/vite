@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { rolldownDepPlugin } from '../../optimizer/rolldownDepPlugin'
+import { createFilterForTransform } from '../../plugins/pluginFilter'
 import { optionalPeerDepId } from '../../plugins/resolve'
 import { SafeModulePaths } from '../../server/safeModulePaths'
 import { normalizePath } from '../../utils'
@@ -33,9 +34,16 @@ async function createRolldownDepPluginTransform(cacheDir: string) {
     throw new Error('Could not find vite:dep-pre-bundle plugin')
   }
 
-  const handler = plugin.transform.handler
+  const { handler, filter } = plugin.transform
+  const passesFilter = createFilterForTransform(
+    undefined,
+    filter.code,
+    undefined,
+  )
 
   return async (code: string, id: string) => {
+    // Apply the hook filter like the bundler does before calling the handler.
+    if (passesFilter && !passesFilter(normalizePath(id), code, 'js')) return
     const result = await handler.call({}, code, normalizePath(id))
     return result?.code || result
   }
