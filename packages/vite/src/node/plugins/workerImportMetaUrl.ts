@@ -210,7 +210,11 @@ export function workerImportMetaUrlPlugin(config: ResolvedConfig): Plugin {
     },
 
     transform: {
-      filter: { code: workerImportMetaUrlRE },
+      // A cheap pre-check rather than `workerImportMetaUrlRE`, which the
+      // handler matches against the code with comments and strings blanked
+      // out. Matching it against the raw code would skip calls with comments
+      // between the arguments.
+      filter: { code: 'import.meta.url' },
       async handler(code, id) {
         const isBundled = this.environment.config.isBundled
         let s: MagicString | undefined

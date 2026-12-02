@@ -146,6 +146,19 @@ worker.addEventListener('message', (ev) => text('.simple-worker-url', JSON.strin
     `)
   })
 
+  test('comments between the arguments', async () => {
+    expect(
+      await transform(
+        'new Worker(\n  // comment\n  new URL("./worker.js", /* comment */ import.meta.url),\n)',
+      ),
+    ).toMatchInlineSnapshot(`
+      "new Worker(
+        // comment
+        new URL(/* @vite-ignore */ "/worker.js?worker_file&type=classic", '' + import.meta.url),
+      )"
+    `)
+  })
+
   test('trailing comma', async () => {
     expect(
       await transform(`

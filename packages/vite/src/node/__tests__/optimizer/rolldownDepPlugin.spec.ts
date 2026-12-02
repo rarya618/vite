@@ -128,6 +128,24 @@ describe('rolldownDepPlugin transform', async () => {
     `)
   })
 
+  test('rewrites URLs with comments between the arguments', async () => {
+    const code = `
+      const wasm = new URL(
+        './module.wasm',
+        // @ts-ignore
+        import.meta.url,
+      )
+      const img = new URL('./logo.png', /* comment */ import.meta.url)
+    `
+    expect(await transform(code, '/root/node_modules/my-lib/dist/index.js'))
+      .toMatchInlineSnapshot(`
+      "
+            const wasm = new URL('' + "../../node_modules/my-lib/dist/module.wasm", import.meta.url)
+            const img = new URL('' + "../../node_modules/my-lib/dist/logo.png", import.meta.url)
+          "
+    `)
+  })
+
   test('respects /* @vite-ignore */', async () => {
     expect(
       await transform(

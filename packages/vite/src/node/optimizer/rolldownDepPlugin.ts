@@ -324,8 +324,10 @@ export function rolldownDepPlugin(
         },
       },
       transform: {
+        // See the filter in `assetImportMetaUrlPlugin` for why this isn't
+        // `assetImportMetaUrlRE`.
         filter: {
-          code: assetImportMetaUrlRE,
+          code: 'import.meta.url',
         },
         handler(code, id) {
           let s: MagicString | undefined

@@ -38,6 +38,23 @@ async function createAssetImportMetaurlPluginTransform(
 describe('assetImportMetaUrlPlugin', async () => {
   const transform = await createAssetImportMetaurlPluginTransform()
 
+  test('comments between the arguments', async () => {
+    expect(
+      await transform(
+        'new URL(\n  `./foo/${dir}.js`,\n  // @ts-ignore\n  import.meta.url,\n)',
+      ),
+    ).toMatchInlineSnapshot(
+      `"new URL((import.meta.glob("./foo/*.js", {"eager":true,"import":"default","query":"?url"}))[\`./foo/\${dir}.js\`], import.meta.url)"`,
+    )
+    expect(
+      await transform(
+        'new URL(`./foo/${dir}.js`, /* comment */ import.meta.url)',
+      ),
+    ).toMatchInlineSnapshot(
+      `"new URL((import.meta.glob("./foo/*.js", {"eager":true,"import":"default","query":"?url"}))[\`./foo/\${dir}.js\`], import.meta.url)"`,
+    )
+  })
+
   test('variable between /', async () => {
     expect(
       await transform('new URL(`./foo/${dir}/index.js`, import.meta.url)'),

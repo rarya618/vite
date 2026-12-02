@@ -59,7 +59,11 @@ export function assetImportMetaUrlPlugin(config: ResolvedConfig): Plugin {
         id: {
           exclude: [exactRegex(preloadHelperId), exactRegex(CLIENT_ENTRY)],
         },
-        code: assetImportMetaUrlRE,
+        // A cheap pre-check rather than `assetImportMetaUrlRE`: the handler
+        // matches against the code with comments and strings blanked out, so
+        // matching the raw code here would skip calls with comments between
+        // the arguments (e.g. `new URL('./a', // @ts-ignore\n import.meta.url)`).
+        code: 'import.meta.url',
       },
       async handler(code, id) {
         let s: MagicString | undefined
